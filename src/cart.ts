@@ -351,11 +351,20 @@ const BRIGHT = hex('#F2D272')
 const FUZZ = '185,178,163'
 let fuzzGrad: HTMLCanvasElement | null = null
 
-/** how clean contact i looks (0 dull, 1 bright): the change sits at the 0.22 the screen uses */
-export const shine = (d: number) => smooth(0.31, 0.17, d)
+/** how much of contact i's starting dust is gone (0 untouched, 1 all of it) */
+const gone = (d: number, d0: number) => (d0 > 0.001 ? clampN(1 - d / d0, 0, 1) : 1)
+/** how bright contact i looks (0 dull, 1 bright): it follows the dust removed, so a pass is plainly a pass; a
+ *  contact still over the screen's 0.22 never reaches full bright and keeps its grime cap (below) */
+export const shine = (d: number, d0: number) => {
+  const q = smooth(0.2, 0.56, gone(d, d0))
+  return d > DIRTY ? Math.min(q, 0.8) : q
+}
+const DIRTY = 0.22
 
-/** draw the 30 contacts with their dust, the hair, the wet beads (design px, blow view) */
-export function drawContacts(g: CanvasRenderingContext2D, d: ArrayLike<number>, hair: number, m: number, hairSeed: number) {
+/** draw the 30 contacts with their dust, the hair, the wet beads (design px, blow view). Two cues: the fuzz and the
+ *  dull gold go with the dust removed; a small dark grime cap at the tip marks every contact still over 0.22, so
+ *  the capped contacts are exactly the garbled columns on the screen. */
+export function drawContacts(g: CanvasRenderingContext2D, d: ArrayLike<number>, d0: ArrayLike<number>, hair: number, m: number, hairSeed: number) {
   fuzzGrad ??= (() => {
     const c = makeCanvas(1, 64)
     const fg = ctx2d(c)
@@ -370,15 +379,18 @@ export function drawContacts(g: CanvasRenderingContext2D, d: ArrayLike<number>, 
   const h = CONTACT_Y1 - CONTACT_Y0
   // dust on the bare board between contacts follows its neighbours
   for (let i = 0; i <= N; i++) {
-    const dd = (d[Math.max(0, i - 1)] + d[Math.min(N - 1, i)]) / 2
+    const a = Math.max(0, i - 1)
+    const b = Math.min(N - 1, i)
+    const dd = 1 - (smooth(0.15, 0.55, gone(d[a], d0[a])) + smooth(0.15, 0.55, gone(d[b], d0[b]))) / 2
     if (dd < 0.05) continue
-    g.globalAlpha = Math.min(1, dd * 0.7)
+    g.globalAlpha = Math.min(1, dd * 0.6)
     g.drawImage(fuzzGrad, contactX(i) - 4.5 - 1.5, CART_BLOW.board0 + 1, 3, h + 6)
   }
   g.globalAlpha = 1
   for (let i = 0; i < N; i++) {
     const x = contactX(i) - CONTACT_W / 2
-    const q = shine(d[i])
+    const p = gone(d[i], d0[i])
+    const q = shine(d[i], d0[i])
     const col = mix(DULL, BRIGHT, q)
     // the pad: square at the bottom, rounded at the board's edge
     g.beginPath()
@@ -403,13 +415,23 @@ export function drawContacts(g: CanvasRenderingContext2D, d: ArrayLike<number>, 
       g.fillStyle = `rgba(150,104,20,${0.5 * q})`
       g.fillRect(x + CONTACT_W - 1, CONTACT_Y0 + 1, 1, h - 1)
     }
-    // the fuzz: a soft film whose cover is d, thicker toward the top
-    // the fuzz goes where the jet has been: most of it between d 0.45 and 0.2 (one pass), the rest after
-    const f = clampN(smooth(0.19, 0.46, d[i]) * 0.8 + d[i] * 0.12, 0, 1)
-    if (f > 0) {
-      g.globalAlpha = Math.min(1, f * 1.08)
+    // the fuzz: a soft film, thicker toward the top, gone where the jet has been
+    const f = 1 - smooth(0.15, 0.55, p)
+    if (f > 0.01) {
+      g.globalAlpha = Math.min(1, f * 1.05)
       g.drawImage(fuzzGrad, x - 1, CART_BLOW.board0 + 1, CONTACT_W + 2, h + 6)
       g.globalAlpha = 1
+    }
+    // still dirty (over 0.22): the grime that stays at the tip, dark and distinct
+    if (d[i] > DIRTY && f < 0.6) {
+      const k = 1 - f / 0.6
+      g.fillStyle = `rgba(78,68,54,${0.85 * k})`
+      g.fillRect(x - 0.3, CONTACT_Y0 - 0.5, CONTACT_W + 0.6, 5.5)
+      g.fillStyle = `rgba(150,140,124,${0.7 * k})`
+      g.fillRect(x + 0.5, CONTACT_Y0 + 5, CONTACT_W - 1, 1.6)
+      g.fillStyle = `rgba(60,52,40,${0.5 * k})`
+      g.fillRect(x + 1.5, CONTACT_Y0 + 6.6, 1.2, 1.2)
+      g.fillRect(x + 3.6, CONTACT_Y0 + 7.2, 0.9, 0.9)
     }
   }
   // the specks: one path per tone (dark, mid, light), only those under the cover
@@ -417,7 +439,7 @@ export function drawContacts(g: CanvasRenderingContext2D, d: ArrayLike<number>, 
   for (let tn = 0; tn < 3; tn++) {
     g.beginPath()
     for (let i = 0; i < N; i++) {
-      const cover = smooth(0.17, 0.62, d[i])
+      const cover = 1 - smooth(0.1, 0.6, gone(d[i], d0[i]))
       const cx = contactX(i)
       for (const s of SPECKS[i]) {
         if (s.u >= cover) continue
@@ -470,6 +492,3 @@ export function drawContacts(g: CanvasRenderingContext2D, d: ArrayLike<number>, 
     }
   }
 }
-
-/** the bright gold value of a contact for the gate's checks */
-export const contactColour = (d: number) => mix(DULL, BRIGHT, shine(d))

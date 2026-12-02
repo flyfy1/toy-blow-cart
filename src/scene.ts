@@ -2,7 +2,7 @@
 // cabinet, a 14-inch set with a lace cover, and a generic 8-bit console of yellowed plastic with its controller.
 // No logos and no brand names anywhere; the console is like the ten clones everyone's cousin had and none in
 // particular. The screen is left dark: the tube draws it every frame.
-import { CAB_EDGE, CAB_TOP, CON, LAMP, POWER, RESET, SCREEN, SLOT, TV, type View, clamp, ctx2d, hex, makeCanvas, mix, rng, rrect, smooth, valueNoise } from './geom'
+import { CAB_EDGE, CAB_TOP, CAN_FILTER, CON, LAMP, POWER, RESET, SCREEN, SLOT, TV, type View, clamp, ctx2d, hex, makeCanvas, mix, rng, rrect, smooth, valueNoise } from './geom'
 import { glassPath } from './screen'
 
 type RGB = [number, number, number]
@@ -811,11 +811,14 @@ export function bakeSet(view: View, desktop: boolean): HTMLCanvasElement {
   television(g)
   const lace = bakeLace(R)
   // the lace's shadow on the set
-  g.save()
-  g.globalAlpha = 0.5
-  g.filter = 'brightness(0) blur(1.5px)'
-  g.drawImage(lace.c, lace.x0, lace.y0 + 2.2, lace.c.width / R, lace.c.height / R)
-  g.restore()
+  // (where canvas filter is missing the shadow is left out: unfiltered it would be a pale second lace)
+  if (CAN_FILTER) {
+    g.save()
+    g.globalAlpha = 0.5
+    g.filter = 'brightness(0) blur(1.5px)'
+    g.drawImage(lace.c, lace.x0, lace.y0 + 2.2, lace.c.width / R, lace.c.height / R)
+    g.restore()
+  }
   g.drawImage(lace.c, lace.x0, lace.y0, lace.c.width / R, lace.c.height / R)
   controller(g, R)
   const con = bakeConsole(R)

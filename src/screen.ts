@@ -3,7 +3,7 @@
 // no existing game's title, characters or music. Column i of the picture (8 px wide) is garbled while contact i is
 // dirty: its 8 px tiles are swapped for tiles from elsewhere with the palette rotated, 12 times a second.
 import { N, type Out } from './model'
-import { blurCopy, ctx2d, makeCanvas, rng, type Rect } from './geom'
+import { CAN_FILTER, blurCopy, ctx2d, makeCanvas, rng, type Rect } from './geom'
 
 export const PW = 240
 export const PH = 180
@@ -121,16 +121,9 @@ export function bakeArt(game: Game): HTMLCanvasElement {
         g.lineTo(20 + Math.cos(an) * r, y + 10.5 + Math.sin(an) * r)
       }
       g.fill()
-      // hearts for the cousin's files, one for yours
-      const hearts = i === 2 ? 1 : 6
-      for (let k = 0; k < hearts; k++) {
-        const hx = 74 + k * 6
-        px(hx, y + 13, 2, 2, '#E8384A')
-        px(hx + 3, y + 13, 2, 2, '#E8384A')
-        px(hx, y + 14, 5, 2, '#E8384A')
-        px(hx + 1, y + 16, 3, 1, '#E8384A')
-        px(hx + 2, y + 17, 1, 1, '#E8384A')
-      }
+      // a plain progress bar: the cousin's full, yours barely started
+      px(32, y + 15, 72, 3, '#30305A')
+      px(32, y + 15, i === 2 ? 3 : 72, 3, i === 2 ? '#8A8A9A' : '#58C8E8')
     }
   } else {
     px(0, 0, 120, 90, '#0C1458')
@@ -230,9 +223,12 @@ function rotated(src: HTMLCanvasElement, k: 1 | 2): HTMLCanvasElement {
   return c
 }
 
+/** the palette-rotated copies of each title, made once */
+const ALT = new WeakMap<HTMLCanvasElement, [HTMLCanvasElement, HTMLCanvasElement]>()
+let meanC: HTMLCanvasElement | null = null
 function meanOf(c: HTMLCanvasElement): [number, number, number] {
-  const t = makeCanvas(16, 12)
-  const g = ctx2d(t)
+  const t = (meanC ??= makeCanvas(16, 12))
+  const g = t.getContext('2d', { willReadFrequently: true })!
   g.drawImage(c, 0, 0, 16, 12)
   const d = g.getImageData(0, 0, 16, 12).data
   let r = 0
@@ -263,6 +259,8 @@ export class Tube {
   private alt: [HTMLCanvasElement, HTMLCanvasElement] | null = null
   private noise: HTMLCanvasElement[] = []
   private scan: HTMLCanvasElement
+  private padC: HTMLCanvasElement | null = null
+  private glowC: HTMLCanvasElement | null = null
   private vig: HTMLCanvasElement | null = null
   mode: Screen = 'off'
   dirty: boolean[] = new Array(N).fill(false)
@@ -300,7 +298,9 @@ export class Tube {
   }
   setPicture(p: HTMLCanvasElement) {
     this.pic = p
-    this.alt = [rotated(p, 1), rotated(p, 2)]
+    let alt = ALT.get(p)
+    if (!alt) ALT.set(p, (alt = [rotated(p, 1), rotated(p, 2)]))
+    this.alt = alt
     this.tick = -1
   }
   setMode(m: Screen, dirty?: ArrayLike<boolean>) {
@@ -382,10 +382,21 @@ export class Tube {
     }
     g.drawImage(this.scan, 0, 0)
     // glow and room light follow the picture
-    // padded by a third on each side, so the blur fades out before the image's edge (no hard box on the bezel)
-    const pad = makeCanvas(PW * 1.66, PH * 1.66)
-    ctx2d(pad).drawImage(this.buf, PW * 0.33, PH * 0.33)
-    this.glow = blurCopy(pad, 22, 0.25)
+    // padded by a third on each side, so the blur fades out before the image's edge (no hard box on the bezel);
+    // the canvases are kept and reused, nothing is allocated per tick where canvas filter exists
+    const pad = (this.padC ??= makeCanvas(PW * 1.66, PH * 1.66))
+    const pg = ctx2d(pad)
+    pg.clearRect(0, 0, pad.width, pad.height)
+    pg.drawImage(this.buf, PW * 0.33, PH * 0.33)
+    if (CAN_FILTER) {
+      const gc = (this.glowC ??= makeCanvas(pad.width / 4, pad.height / 4))
+      const gg = ctx2d(gc)
+      gg.clearRect(0, 0, gc.width, gc.height)
+      gg.filter = 'blur(5.5px)'
+      gg.drawImage(pad, 0, 0, gc.width, gc.height)
+      gg.filter = 'none'
+      this.glow = gc
+    } else this.glow = blurCopy(pad, 22, 0.25)
     this.mean = m === 'off' ? [0, 0, 0] : m === 'blank' || m === 'loose' ? GREY : meanOf(this.buf)
     this.lum = m === 'off' ? 0 : (0.3 * this.mean[0] + 0.55 * this.mean[1] + 0.15 * this.mean[2]) / 255
     return true

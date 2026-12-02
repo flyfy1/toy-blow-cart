@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Hint } from './components/Hint'
 import { applyMeta, locale, t, tx } from './i18n'
 import { live, trackLanding } from './share'
+import { blowLender } from './lender'
 import { startAnalytics, track } from './analytics'
 import { MoreMenu } from './components/MoreMenu'
 import { type GameApi, type ViewName, startGame } from './game'
@@ -11,6 +12,8 @@ import { type GameApi, type ViewName, startGame } from './game'
 const Q = new URLSearchParams(location.search)
 const SHOT = Q.get('shot')
 const OG = SHOT === 'og'
+/** the lender's name when this visit came from a friend's link (?n=, cut to width 8) */
+const LENDER = blowLender()
 
 type Line = { text: string; id: number; ms: number }
 
@@ -61,13 +64,14 @@ export default function App() {
           if (ms < 1e8) timer.current = window.setTimeout(() => setLine(null), ms)
         },
       },
-      { lang: locale === 'zh-CN' ? 'zh' : 'en', cousin: t('blow_label_cousin'), named: '' },
+      // a friend's link (?n=) puts their name on cartridge 1's label; the typed name (stats.name) comes in phase 2
+      { lang: locale === 'zh-CN' ? 'zh' : 'en', cousin: t('blow_label_cousin'), named: LENDER ? t('blow_label_name', { n: LENDER }) : '' },
     )
     game.current = g
     return () => g.dispose()
   }, [])
 
-  const count = t(cnt.b === 1 ? 'blow_count_b1' : 'blow_count', { b: cnt.b, c: cnt.c })
+  const count = `${t(cnt.b === 1 ? 'blow_breaths_one' : 'blow_breaths', { b: cnt.b })} · ${t(cnt.c === 1 ? 'blow_fixed_one' : 'blow_fixed', { c: cnt.c })}`
 
   return (
     <>

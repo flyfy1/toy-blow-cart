@@ -241,7 +241,7 @@ export function startGame(canvas: HTMLCanvasElement, hooks: GameHooks, opts: { l
     gc.translate(-195, -485)
     gc.drawImage(sp.c, sp.x0, sp.y0, sp.w, sp.h)
     const c = contacts()
-    drawContacts(gc, c.d, c.hair, c.m, 300 + game())
+    drawContacts(gc, c.d, c.d0, c.hair, c.m, 300 + game())
     gc.globalAlpha = 1
     // the breath: a faint warm haze over the jet, and the dust it lifts
     if (jetS > 0.01 && breathT >= 0) {
@@ -686,6 +686,12 @@ export function startGame(canvas: HTMLCanvasElement, hooks: GameHooks, opts: { l
     hooks.onCount(0, 0)
     switchPower(true, performance.now() + 600)
     requestAnimationFrame(() => hooks.onReady())
+    // bake the close-up cartridge while nobody is touching, so taking it out does not stall on it
+    const idle = (f: () => void, ms: number) => {
+      const go = () => (press ? window.setTimeout(go, 300) : f())
+      window.setTimeout(go, ms)
+    }
+    idle(() => void sprite('blow', game()), 900)
   }
 
   return {

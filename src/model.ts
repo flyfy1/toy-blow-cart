@@ -46,8 +46,11 @@ export class Contacts {
   /** the first contact under the hair (three in a row), or -1 */
   hair: number
   m = 0
+  /** the dust each contact started with (the drawing shows how much of it is gone) */
+  d0: Float64Array
   constructor(d: Float64Array, hair = -1) {
     this.d = d
+    this.d0 = Float64Array.from(d)
     this.hair = hair
   }
   static of(kind: Dust, hair = 11) {
