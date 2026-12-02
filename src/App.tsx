@@ -139,6 +139,13 @@ export default function App() {
   return (
     <>
       <canvas ref={ref} />
+      {OG && (
+        <div className="pointer-events-none fixed inset-y-0 left-0 flex w-[46%] flex-col justify-center gap-3 pl-[5%] text-[#F1EAD6]">
+          <div className="text-[72px] font-extrabold leading-none tracking-tight">{t('name_blow')}</div>
+          <div className="max-w-[16ch] text-[30px] leading-snug text-[#F1EAD6]/80">{t('blow_l1')}</div>
+          <div className="mt-2 font-mono text-[18px] text-[#D8B04A]">cart.integ.life</div>
+        </div>
+      )}
       {card && <img src={card} alt="" className="fixed inset-0 z-30 m-auto max-h-full max-w-full bg-[#131218] object-contain" />}
       {!OG && !card && SHOT !== 'card' && (
         <div className="pointer-events-none fixed inset-x-0 top-3 z-10 flex justify-center select-none">
