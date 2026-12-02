@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Hint } from './components/Hint'
 import { applyMeta, locale, t, tx } from './i18n'
-import { live, stats, trackLanding } from './share'
+import { arrive, live, stats, trackLanding } from './share'
 import { blowLender, blowName } from './lender'
 import { Tag } from './components/Tag'
 import { startAnalytics, track } from './analytics'
@@ -55,6 +55,8 @@ export default function App() {
     if (!SHOT) {
       startAnalytics('blow')
       trackLanding()
+      // a portal visit (hop's deskmate's cartridge): a tag below the line toasts and the lender's tag (top-[4.25rem])
+      arrive('blow', ['top-[7.5rem]', 'bg-[#F1EAD6] text-[#2B2620] font-medium'])
     }
     const g = startGame(
       ref.current!,
