@@ -195,7 +195,7 @@ export function bakeConsole(R: number): { c: HTMLCanvasElement; x0: number; y0: 
     g.lineTo(x - 0.45, 444.2)
     g.stroke()
   }
-  // the red panel round the slot
+  // the charcoal plate round the slot (a generic clone's, no famous console's red)
   g.beginPath()
   g.moveTo(141, 440)
   g.lineTo(249, 440)
@@ -203,14 +203,14 @@ export function bakeConsole(R: number): { c: HTMLCanvasElement; x0: number; y0: 
   g.lineTo(136, 467)
   g.closePath()
   const rp = g.createLinearGradient(0, 440, 0, 467)
-  rp.addColorStop(0, '#7A1A1F')
-  rp.addColorStop(1, '#8E1F24')
+  rp.addColorStop(0, '#2E2C2B')
+  rp.addColorStop(1, '#3A3836')
   g.fillStyle = rp
   g.fill()
-  g.strokeStyle = 'rgba(30,8,8,0.6)'
+  g.strokeStyle = 'rgba(10,9,8,0.6)'
   g.lineWidth = 0.8
   g.stroke()
-  g.strokeStyle = 'rgba(255,200,190,0.22)'
+  g.strokeStyle = 'rgba(235,230,220,0.16)'
   g.lineWidth = 0.6
   g.beginPath()
   g.moveTo(136.6, 466.4)
@@ -220,7 +220,7 @@ export function bakeConsole(R: number): { c: HTMLCanvasElement; x0: number; y0: 
   rrect(g, SLOT.x - SLOT.w / 2, SLOT.y - 5, SLOT.w, 10, 2)
   g.fillStyle = '#0D0A09'
   g.fill()
-  g.fillStyle = 'rgba(255,190,180,0.18)'
+  g.fillStyle = 'rgba(235,230,220,0.14)'
   g.fillRect(SLOT.x - SLOT.w / 2 + 2, SLOT.y + 4.4, SLOT.w - 4, 0.7)
   // fine scratches near the slot
   for (let i = 0; i < 30; i++) {
