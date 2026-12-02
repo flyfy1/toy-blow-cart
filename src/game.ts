@@ -7,6 +7,7 @@ import { type CartSprite, bakeCartBlow, bakeCartSlot, drawContacts } from './car
 import { bakeSet } from './scene'
 import { type Game, type Lang, Tube, bakeTitle } from './screen'
 import { runLoop, setupCanvas } from './engine/juice'
+import { live } from './share'
 
 const Q = new URLSearchParams(location.search)
 const SHOT = Q.get('shot')
@@ -570,6 +571,18 @@ export function startGame(canvas: HTMLCanvasElement, hooks: GameHooks, opts: { l
     hooks.onView('blow')
   }
 
+  /** the share card's picture: the set and the console, from the canvas as drawn */
+  function snapshot(): HTMLCanvasElement {
+    const d = view.dpr
+    const x0 = Math.round((view.ox + 22 * view.s) * d)
+    const y0 = Math.round((view.oy + 78 * view.s) * d)
+    const w = Math.round(346 * view.s * d)
+    const h = Math.round(470 * view.s * d)
+    const c = makeCanvas(w, h)
+    ctx2d(c).drawImage(canvas, x0, y0, w, h, 0, 0, w, h)
+    return c
+  }
+
   async function runShot(name: string) {
     const now = performance.now()
     const at = (ms: number) => (frozenNow = now + ms)
@@ -621,6 +634,18 @@ export function startGame(canvas: HTMLCanvasElement, hooks: GameHooks, opts: { l
         at(1500)
         hooks.onLine('blow_l1', {}, 1e9)
       }
+    } else if (name === 'card') {
+      // the share card's picture: the set view 0.5 s after a clean switch-on (cartridge 1, two sweeps)
+      useGame(1)
+      sweeps(2)
+      fixed = 1
+      switchPower(true, now)
+      at(500)
+      render(frozenNow)
+      const snap = snapshot()
+      const data = { b: breaths, c: fixed, s: 0 }
+      live.snap = () => snap
+      live.data = () => data
     } else if (name === 'wet') {
       useGame(gq)
       sweeps(2)

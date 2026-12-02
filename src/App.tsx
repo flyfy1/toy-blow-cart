@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Hint } from './components/Hint'
 import { applyMeta, locale, t, tx } from './i18n'
-import { trackLanding } from './share'
+import { live, trackLanding } from './share'
 import { startAnalytics, track } from './analytics'
 import { MoreMenu } from './components/MoreMenu'
 import { type GameApi, type ViewName, startGame } from './game'
@@ -26,6 +26,7 @@ export default function App() {
   const [touched, setTouched] = useState(false)
   const [line, setLine] = useState<Line | null>(null)
   const timer = useRef<number | undefined>(undefined)
+  const [card, setCard] = useState<string | null>(null)
 
   useEffect(() => {
     applyMeta('blow')
@@ -39,6 +40,14 @@ export default function App() {
         onCount: (b, c) => setCnt({ b, c }),
         onView: setView,
         onReady: () => {
+          if (SHOT === 'card') {
+            void import('./card').then(async (m) => {
+              const cd = await m.makeCard('blow', { snap: live.snap?.() ?? null, data: live.data?.() ?? { b: 6, c: 1, s: 0 } } as never)
+              setCard(cd.url)
+              document.body.dataset.ready = '1'
+            })
+            return
+          }
           document.body.dataset.ready = '1'
         },
         onFirst() {
@@ -63,7 +72,8 @@ export default function App() {
   return (
     <>
       <canvas ref={ref} />
-      {!OG && (
+      {card && <img src={card} alt="" className="fixed inset-0 z-30 m-auto max-h-full max-w-full bg-[#131218] object-contain" />}
+      {!OG && !card && SHOT !== 'card' && (
         <div className="pointer-events-none fixed inset-x-0 top-3 z-10 flex justify-center select-none">
           <span className={`${PILL} tabular-nums`}>{count}</span>
         </div>
@@ -81,7 +91,7 @@ export default function App() {
         </div>
       )}
       {!SHOT && <Hint text={t('hint_blow')} hidden={touched} />}
-      {!(SHOT && (Q.has('bare') || OG)) && <MoreMenu current="blow" />}
+      {!(SHOT && (Q.has('bare') || OG || SHOT === 'card')) && <MoreMenu current="blow" />}
     </>
   )
 }

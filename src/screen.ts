@@ -382,7 +382,10 @@ export class Tube {
     }
     g.drawImage(this.scan, 0, 0)
     // glow and room light follow the picture
-    this.glow = blurCopy(this.buf, 10, 0.25)
+    // padded by a third on each side, so the blur fades out before the image's edge (no hard box on the bezel)
+    const pad = makeCanvas(PW * 1.66, PH * 1.66)
+    ctx2d(pad).drawImage(this.buf, PW * 0.33, PH * 0.33)
+    this.glow = blurCopy(pad, 22, 0.25)
     this.mean = m === 'off' ? [0, 0, 0] : m === 'blank' || m === 'loose' ? GREY : meanOf(this.buf)
     this.lum = m === 'off' ? 0 : (0.3 * this.mean[0] + 0.55 * this.mean[1] + 0.15 * this.mean[2]) / 255
     return true
@@ -495,7 +498,7 @@ export class Tube {
       g.save()
       g.globalCompositeOperation = 'lighter'
       g.globalAlpha = 0.3 * pw
-      g.drawImage(this.glow, r.x0 - 16, r.y0 - 16, w + 32, h + 32)
+      g.drawImage(this.glow, r.x0 - w * 0.33, r.y0 - h * 0.33, w * 1.66, h * 1.66)
       g.restore()
     }
   }
